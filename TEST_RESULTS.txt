@@ -1,1 +1,1 @@
-python -m pytest -q tests: 41 passed
+python -m pytest -q tests: 50 passed

@@ -68,3 +68,19 @@ def test_official_non_eq_constituent_retained(series,capsys):
  assert universe.parse(header+row,1,1)=={'BAGMANE':('INE000000001','Realty','Bagmane')}
  assert 'retaining official constituent BAGMANE' in capsys.readouterr().out
  with pytest.raises(ValueError):universe.parse(header+row.replace('INE000000001','BAD'),1,1)
+
+DUMMY='Dummy Inox Green Ltd.,Industry,DUMMYINXGN,EQ,DUM510W01014\n'
+HEADER='Company Name,Industry,Symbol,Series,ISIN Code\n'
+
+def test_placeholder_excluded_and_counted(tmp_path):
+ rows=''.join(f'Name,Industry,M{i},EQ,INE{i:09d}\n' for i in range(249))
+ members=universe.parse(HEADER+rows+DUMMY,250,255)
+ assert len(members)==249 and 'DUMMYINXGN' not in members
+ db=DB(str(tmp_path/'dummy'));db.init();seed(db,members)
+ assert db.run('SELECT count(*) FROM misc_queue')==[(498,)]
+ assert db.run("SELECT count(*) FROM dm_company WHERE symbol='DUMMYINXGN'")==[(0,)]
+ with pytest.raises(ValueError):universe.parse(HEADER+""+DUMMY,250,255)
+
+@pytest.mark.parametrize('row',[DUMMY.replace('DUMMYINXGN','INXGN'),DUMMY.replace('Dummy Inox','Inox'),DUMMY.replace('DUM510W01014','BAD'),DUMMY+DUMMY])
+def test_malformed_or_duplicate_placeholder_rejected(row):
+ with pytest.raises(ValueError):universe.parse(HEADER+row,1,5)

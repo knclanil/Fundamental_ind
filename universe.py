@@ -8,7 +8,7 @@ def parse(raw,minimum=500,maximum=510):
     reader.fieldnames=[h.strip().lstrip('\ufeff') for h in (reader.fieldnames or [])]
     required={'Symbol','ISIN Code','Industry','Company Name'}
     if not required.issubset(reader.fieldnames or []):raise ValueError(f'Unexpected constituent CSV headers: {str(reader.fieldnames)[:250]}')
-    result={}
+    result={}; placeholders={}; seen_isins=set()
     for r in reader:
         if not any(str(v or '').strip() for v in r.values()):continue
         if None in r or any(r.get(k) is None for k in required):
@@ -16,15 +16,24 @@ def parse(raw,minimum=500,maximum=510):
         s=r['Symbol'].strip().upper(); isin=r['ISIN Code'].strip().upper()
         industry=r['Industry'].strip() or 'UNKNOWN'
         name=r['Company Name'].strip()
-        if not re.fullmatch(r'[A-Z0-9&._-]+',s) or not re.fullmatch(r'IN[A-Z0-9]{10}',isin) or s in result or not name:
+        # Only explicitly identified synthetic corporate-action entries are excluded.
+        if s.startswith('DUMMY') and re.fullmatch(r'DUM[A-Z0-9]{9}',isin) and name.upper().startswith('DUMMY '):
+            if s in placeholders or isin in seen_isins or s in result:
+                raise ValueError(f'Duplicate placeholder row {reader.line_num}: {s}')
+            placeholders[s]=isin; seen_isins.add(isin)
+            print(f'NOTICE: excluding non-investable placeholder row {reader.line_num}: {s}, {isin}, {name}',flush=True)
+            continue
+        if not re.fullmatch(r'[A-Z0-9&._-]+',s) or not re.fullmatch(r'IN[A-Z0-9]{10}',isin) or s in result or s in placeholders or isin in seen_isins or not name:
             raise ValueError(f'Invalid constituent row {reader.line_num}: symbol={s!r}, ISIN={isin!r}, name={name!r}')
         # Official index membership, not trading series, defines this universe.
         # Series can change (e.g. surveillance or newly listed securities).
         if 'Series' in r and (r['Series'] or '').strip().upper()!='EQ':
             print(f'NOTICE: retaining official constituent {s} at row {reader.line_num}; series={r["Series"]!r}',flush=True)
-        result[s]=(isin,industry,name)
-    if not minimum<=len(result)<=maximum or len({v[0] for v in result.values()})!=len(result):
-        raise ValueError(f'Unexpected constituent inventory: {len(result)} symbols, {len({v[0] for v in result.values()})} unique ISINs; expected {minimum}–{maximum}')
+        result[s]=(isin,industry,name); seen_isins.add(isin)
+    total=len(result)+len(placeholders)
+    if not minimum<=total<=maximum or len(result)<minimum-5 or len({v[0] for v in result.values()})!=len(result):
+        raise ValueError(f'Unexpected constituent inventory: {total} official rows, {len(placeholders)} placeholders, {len(result)} investable symbols, {len({v[0] for v in result.values()})} unique ISINs; expected {minimum}–{maximum}')
+    print(f'Constituent inventory: {total} official rows, {len(result)} investable, {len(placeholders)} placeholders excluded',flush=True)
     return result
 
 def fetch_source(url,minimum,maximum,filename):
