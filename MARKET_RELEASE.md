@@ -33,3 +33,6 @@ Uses the Nifty Indices historical POST protocol documented in https://github.com
 
 ## Manual recovery modes
 Select MARKET and market_mode FAILED_AND_MISSING in Actions to bypass retry timestamps for failed or incomplete histories. FAILED_ONLY uses queue failure status; MISSING_ONLY uses a per-provider coverage heuristic (230 sessions in 400 calendar days, first date at least 365 days old, last date within seven days). Scheduled runs remain NORMAL. Recovery prioritizes indices and reports unattempted targets. Newly listed companies may legitimately fall below the heuristic. Existing company validation is unchanged; selection is not a completeness certification. Storage and deadline guards remain active. No live deployment tested.
+
+### NSE missing OHLC hotfix
+Explicit missing OHLC markers are skipped, never imputed. Invalid nonmissing values still fail. Existing completeness and freshness checks remain. Live recovery not tested.

@@ -38,7 +38,11 @@ def parse_rows(raw, name, start, end):
                 pass
         if day is None or not start <= day <= end:
             raise ValueError('Invalid NSE trading date')
-        o,h,l,c = (float(str(item[k]).replace(',', '')) for k in ('OPEN','HIGH','LOW','CLOSE'))
+        values = [item[k] for k in ('OPEN','HIGH','LOW','CLOSE')]
+        # Explicit missing observations are not prices. Never impute them.
+        if any(v is None or str(v).strip().upper() in {'', '-', '--', 'NULL', 'N/A'} for v in values):
+            continue
+        o,h,l,c = (float(str(v).replace(',', '')) for v in values)
         if not all(math.isfinite(v) and v > 0 for v in (o,h,l,c)) or not l <= min(o,c) <= max(o,c) <= h:
             raise ValueError('Invalid NSE OHLC')
         row = (day.isoformat(),o,h,l,c,None,None)

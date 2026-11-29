@@ -1,0 +1,32 @@
+name: Market - Failed and Missing Recovery
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fundamental-pilot
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests
+      - name: Recover failed and missing market prices
+        run: python market.py --limit 1000 --mode FAILED_AND_MISSING
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+      - name: Upload market recovery evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: market-recovery-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/market/
+          if-no-files-found: error
+          retention-days: 14
