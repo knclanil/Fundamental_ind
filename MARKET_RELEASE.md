@@ -39,3 +39,6 @@ Explicit missing OHLC markers are skipped, never imputed. Invalid nonmissing val
 
 ### Empty NSE window recovery
 Continue requesting later windows when an earlier window has no valid OHLC. Record empty window dates in market warnings when a series is returned; reject entirely empty series. Existing 230-row and freshness validation remain unchanged. No live API or database verification performed.
+
+## NSE close-only correction
+NSE parser retains positive closing prices when open/high/low are explicitly missing. Market validation permits nullable OHLC for NSE only, retains 230-session full-backfill and freshness checks. `vw_index_price_quality` exposes CLOSE_ONLY, PARTIAL_OHLC, COMPLETE_OHLC without a table migration. Evidence includes counts of complete and close-only rows. The supplied Growth 50 CSV is a regression fixture only, not automatically imported; the live API remains the acquisition source. No ETF substitution. Live NSE and Turso not tested.

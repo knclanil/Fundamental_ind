@@ -38,12 +38,17 @@ def parse_rows(raw, name, start, end):
                 pass
         if day is None or not start <= day <= end:
             raise ValueError('Invalid NSE trading date')
-        values = [item[k] for k in ('OPEN','HIGH','LOW','CLOSE')]
-        # Explicit missing observations are not prices. Never impute them.
-        if any(v is None or str(v).strip().upper() in {'', '-', '--', 'NULL', 'N/A'} for v in values):
+        def price(v):
+            if v is None or str(v).strip().upper() in {'', '-', '--', 'NULL', 'N/A'}:
+                return None
+            x = float(str(v).replace(',', ''))
+            if not math.isfinite(x) or x <= 0:
+                raise ValueError('Invalid NSE price')
+            return x
+        o,h,l,c = (price(item[k]) for k in ('OPEN','HIGH','LOW','CLOSE'))
+        if c is None:
             continue
-        o,h,l,c = (float(str(v).replace(',', '')) for v in values)
-        if not all(math.isfinite(v) and v > 0 for v in (o,h,l,c)) or not l <= min(o,c) <= max(o,c) <= h:
+        if (h is not None and any(v is not None and v > h for v in (o,l,c))) or (l is not None and any(v is not None and v < l for v in (o,c))):
             raise ValueError('Invalid NSE OHLC')
         row = (day.isoformat(),o,h,l,c,None,None)
         if day in result and result[day] != row:
@@ -73,5 +78,5 @@ class NSEIndexClient:
                 self.empty_windows.append((cursor.isoformat(),stop.isoformat()))
             rows.extend(chunk); cursor=stop+dt.timedelta(days=1)
         if not rows:
-            raise ValueError(f'No valid NSE OHLC in requested range {start} to {end}; empty windows: {self.empty_windows}')
+            raise ValueError(f'No valid NSE close in requested range {start} to {end}; empty windows: {self.empty_windows}')
         return rows

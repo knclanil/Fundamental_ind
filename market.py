@@ -115,8 +115,8 @@ def run(db,limit=20,minutes=35,recovery_limit=5,yf=None,index_only=False,nse=Non
     def window(c):
      first,last,count=c
      return cutoff if not first or count<230 or first>(today-dt.timedelta(days=365)).isoformat() else max(cutoff,(dt.date.fromisoformat(last)-dt.timedelta(days=7)).isoformat())
-    def validate(rows,start):
-     if not rows or any(any(v is None for v in r[1:5]) for r in rows):raise ValueError('Missing index OHLC/history')
+    def validate(rows,start,allow_partial=False):
+     if not rows or any(r[4] is None or not math.isfinite(r[4]) or r[4]<=0 or (not allow_partial and any(v is None for v in r[1:4])) for r in rows):raise ValueError('Missing index price/history')
      if start==cutoff and len(rows)<230:raise ValueError('Incomplete index history: '+str(len(rows)))
      if rows[-1][0]<(today-dt.timedelta(days=7)).isoformat():raise ValueError('Stale index history')
      if any(not start<=r[0]<=end for r in rows):raise ValueError('Index date outside requested range')
@@ -138,9 +138,11 @@ def run(db,limit=20,minutes=35,recovery_limit=5,yf=None,index_only=False,nse=Non
      if nse is None:nse=NSEIndexClient()
      rows=nse.history(index_names[i],start,end,deadline)
      for a,b in getattr(nse,'empty_windows',[]):
-      report['warnings'].append({**info,'stage':'NSE_EMPTY_WINDOW','error':f'No valid OHLC from {a} to {b}'})
-     stage='VALIDATION';validate(rows,start)
+      report['warnings'].append({**info,'stage':'NSE_EMPTY_WINDOW','error':f'No valid close from {a} to {b}'})
+     stage='VALIDATION';validate(rows,start,allow_partial=True)
     info['source']=source
+    info['close_only_rows']=sum(all(v is None for v in r[1:4]) for r in rows)
+    info['complete_ohlc_rows']=sum(all(v is not None for v in r[1:4]) for r in rows)
     stage='DATABASE_PUBLICATION';report['changed']+=publish(db,kind,i,rows,source)
    else:
     if not ticker:raise ValueError('NO_CONFIGURED_INDEX_SOURCE')
