@@ -4,6 +4,7 @@ from pathlib import Path
 from database import DB
 from tickers import ticker_for
 from fleet import normalize_extended
+from nse_index import NSEIndexClient
 
 ROOT=Path(__file__).parent
 # Explicit Yahoo aliases only; unsupported indices remain visible in coverage.
@@ -63,18 +64,19 @@ def download(yf,ticker,start,end,deadline):
    if not any(x in msg for x in ('timeout','connection','429','rate limit','ratelimit','502','503','504')) or attempt==2 or time.monotonic()+2**attempt>=deadline:raise
    time.sleep(2**attempt)
 
-def run(db,limit=20,minutes=35,recovery_limit=5,yf=None,index_only=False):
+def run(db,limit=20,minutes=35,recovery_limit=5,yf=None,index_only=False,nse=None):
  install(db); deadline=time.monotonic()+minutes*60; today=dt.datetime.now(dt.timezone(dt.timedelta(hours=5,minutes=30))).date(); cutoff=(today-dt.timedelta(days=400)).isoformat(); stamp=dt.datetime.now(dt.timezone.utc).isoformat()
  # Include all current constituents, not just the active benchmark universe.
  companies=db.run('SELECT c.id,c.symbol,t.ticker FROM dm_company c LEFT JOIN dm_ticker t ON t.company_id=c.id WHERE c.active=1 OR c.id IN (SELECT company_id FROM vw_index_constituents)')
  indices=db.run('SELECT id,code FROM dm_index');
+ index_names=dict(db.run('SELECT id,name FROM dm_index'))
  if index_only:
-  companies=[]; indices=[(i,s) for i,s in indices if s in INDEX_TICKERS]
+  companies=[]
  entities=[('COMPANY',i,t or ticker_for(s)) for i,s,t in companies]+[('INDEX',i,INDEX_TICKERS.get(s)) for i,s in indices]
  states={(k,i):(retry,pid,status) for k,i,retry,pid,status in db.run('SELECT kind,entity_id,next_retry,payload_id,status FROM misc_market_data_queue')}
  def due(entity):
   retry=states.get(entity[:2],(None,None,None))[0]
-  return (entity[0]=='INDEX' and entity[2] and states.get(entity[:2],(None,None,None))[2]=='NO_CONFIGURED_INDEX_SOURCE') or not retry or dt.datetime.fromisoformat(retry.replace('Z','+00:00'))<=dt.datetime.fromisoformat(stamp)
+  return (entity[0]=='INDEX' and states.get(entity[:2],(None,None,None))[2]=='NO_CONFIGURED_INDEX_SOURCE') or not retry or dt.datetime.fromisoformat(retry.replace('Z','+00:00'))<=dt.datetime.fromisoformat(stamp)
  eligible=[e for e in entities if due(e)]
  eligible.sort(key=lambda x:(0 if x[0]=='INDEX' and x[2] and states.get(x[:2],(None,None,None))[2]=='NO_CONFIGURED_INDEX_SOURCE' else 1,states.get(x[:2],('',None,None))[0] or '',x[0],x[1]))
  failed=[e for e in eligible if states.get(e[:2],(None,None,None))[2] not in (None,'AVAILABLE','NO_CONFIGURED_INDEX_SOURCE') and e[2]]
@@ -92,36 +94,71 @@ def run(db,limit=20,minutes=35,recovery_limit=5,yf=None,index_only=False):
   if db.occupied()>=380000000 or db.storage()>=400000000:report['guard']='STORAGE_GUARD_TRIGGERED';break
   report['attempted']+=1; status='AVAILABLE'; delay=1; stage='SOURCE_MAPPING'; before=report['changed']; info={'kind':kind,'id':i,'symbol':symbols[(kind,i)],'ticker':ticker,'previous_status':previous}
   try:
-   if not ticker:raise ValueError('NO_CONFIGURED_INDEX_SOURCE')
-   stage='PAYLOAD_LOOKUP'
-   if kind=='COMPANY' and pid is None:
-    old=db.run("SELECT e.payload_id,hex(p.payload) FROM dm_snapshot s JOIN ft_extended e ON e.snapshot_id=s.id JOIN dm_payload p ON p.id=e.payload_id WHERE s.company_id=? AND s.ticker=? AND s.status='COMPLETE' AND e.module='prices' ORDER BY s.id DESC LIMIT 1",(i,ticker))
-    if old:
-     try:rows=parse(json.loads(gzip.decompress(bytes.fromhex(old[0][1]))))
-     except Exception as exc:report['warnings'].append({**info,'stage':'PAYLOAD_PARSE','error':diagnostic(exc)})
-     else:
-      stage='PAYLOAD_PUBLICATION'; report['changed']+=publish(db,kind,i,[r for r in rows if r[0]>=cutoff],'YAHOO:'+ticker);pid=old[0][0]
-   stage='DATABASE_COVERAGE'
-   table='ft_company_daily_price' if kind=='COMPANY' else 'ft_index_daily_price'
-   first,last,count=db.run(f'SELECT min(trading_date),max(trading_date),count(*) FROM {table} WHERE entity_id=? AND source=?',(i,'YAHOO:'+ticker))[0]
-   start=cutoff if not first or (kind=='INDEX' and count<230) or first>(today-dt.timedelta(days=365)).isoformat() else max(cutoff,(dt.date.fromisoformat(last)-dt.timedelta(days=7)).isoformat())
-   stage='DOWNLOAD'
-   if kind=='INDEX' and symbols[(kind,i)] in NEW_INDEX_TICKERS:
-    meta=yf.Ticker(ticker).get_info()
-    stage='VALIDATION'
-    if meta.get('quoteType')!='INDEX' or meta.get('symbol')!=ticker:raise ValueError('Index instrument identity/type not confirmed')
-    stage='DOWNLOAD'
-   frame=download(yf,ticker,start,(today+dt.timedelta(days=int(dt.datetime.now(dt.timezone(dt.timedelta(hours=5,minutes=30))).hour>=18))).isoformat(),deadline)
-   stage='VALIDATION'; rows=parse(normalize_extended(frame) or {'columns':['Close'],'index':[],'data':[]})
-   if not rows:raise ValueError('EMPTY_OR_UNAVAILABLE')
    if kind=='INDEX':
-    if any(any(v is None for v in r[1:5]) for r in rows):raise ValueError('Missing index OHLC')
-    if start==cutoff and len(rows)<230:raise ValueError('Incomplete index history: '+str(len(rows)))
-    if rows[-1][0]<(today-dt.timedelta(days=7)).isoformat():raise ValueError('Stale index history')
-    rows=[(*r[:-1],None) for r in rows]
-   stage='DATABASE_PUBLICATION';report['changed']+=publish(db,kind,i,rows,'YAHOO:'+ticker)
+    stage='DATABASE_COVERAGE'
+    end=(today-dt.timedelta(days=int(dt.datetime.now(dt.timezone(dt.timedelta(hours=5,minutes=30))).hour<18))).isoformat()
+    nse_source='NSE:'+symbols[(kind,i)]
+    def coverage(source):
+     return db.run('SELECT min(trading_date),max(trading_date),count(*) FROM ft_index_daily_price WHERE entity_id=? AND source=?',(i,source))[0]
+    def window(c):
+     first,last,count=c
+     return cutoff if not first or count<230 or first>(today-dt.timedelta(days=365)).isoformat() else max(cutoff,(dt.date.fromisoformat(last)-dt.timedelta(days=7)).isoformat())
+    def validate(rows,start):
+     if not rows or any(any(v is None for v in r[1:5]) for r in rows):raise ValueError('Missing index OHLC/history')
+     if start==cutoff and len(rows)<230:raise ValueError('Incomplete index history: '+str(len(rows)))
+     if rows[-1][0]<(today-dt.timedelta(days=7)).isoformat():raise ValueError('Stale index history')
+     if any(not start<=r[0]<=end for r in rows):raise ValueError('Index date outside requested range')
+    nc=coverage(nse_source); yc=coverage('YAHOO:'+ticker) if ticker else (None,None,0)
+    source=nse_source
+    if ticker and nc[2]<230:
+     start=window(yc); stage='DOWNLOAD'
+     try:
+      if symbols[(kind,i)] in NEW_INDEX_TICKERS:
+       meta=yf.Ticker(ticker).get_info()
+       if meta.get('quoteType')!='INDEX' or meta.get('symbol')!=ticker:raise ValueError('Index instrument identity/type not confirmed')
+      frame=download(yf,ticker,start,(dt.date.fromisoformat(end)+dt.timedelta(days=1)).isoformat(),deadline)
+      rows=parse(normalize_extended(frame) or {'columns':['Close'],'index':[],'data':[]});validate(rows,start)
+      rows=[(*r[:-1],None) for r in rows];source='YAHOO:'+ticker
+     except Exception as exc:
+      report['warnings'].append({**info,'stage':'YAHOO_FALLBACK','error':diagnostic(exc)})
+    if source==nse_source:
+     stage='NSE_DOWNLOAD';start=window(nc)
+     if nse is None:nse=NSEIndexClient()
+     rows=nse.history(index_names[i],start,end,deadline)
+     stage='VALIDATION';validate(rows,start)
+    info['source']=source
+    stage='DATABASE_PUBLICATION';report['changed']+=publish(db,kind,i,rows,source)
+   else:
+    if not ticker:raise ValueError('NO_CONFIGURED_INDEX_SOURCE')
+    stage='PAYLOAD_LOOKUP'
+    if kind=='COMPANY' and pid is None:
+     old=db.run("SELECT e.payload_id,hex(p.payload) FROM dm_snapshot s JOIN ft_extended e ON e.snapshot_id=s.id JOIN dm_payload p ON p.id=e.payload_id WHERE s.company_id=? AND s.ticker=? AND s.status='COMPLETE' AND e.module='prices' ORDER BY s.id DESC LIMIT 1",(i,ticker))
+     if old:
+      try:rows=parse(json.loads(gzip.decompress(bytes.fromhex(old[0][1]))))
+      except Exception as exc:report['warnings'].append({**info,'stage':'PAYLOAD_PARSE','error':diagnostic(exc)})
+      else:
+       stage='PAYLOAD_PUBLICATION'; report['changed']+=publish(db,kind,i,[r for r in rows if r[0]>=cutoff],'YAHOO:'+ticker);pid=old[0][0]
+    stage='DATABASE_COVERAGE'
+    table='ft_company_daily_price' if kind=='COMPANY' else 'ft_index_daily_price'
+    first,last,count=db.run(f'SELECT min(trading_date),max(trading_date),count(*) FROM {table} WHERE entity_id=? AND source=?',(i,'YAHOO:'+ticker))[0]
+    start=cutoff if not first or (kind=='INDEX' and count<230) or first>(today-dt.timedelta(days=365)).isoformat() else max(cutoff,(dt.date.fromisoformat(last)-dt.timedelta(days=7)).isoformat())
+    stage='DOWNLOAD'
+    if kind=='INDEX' and symbols[(kind,i)] in NEW_INDEX_TICKERS:
+     meta=yf.Ticker(ticker).get_info()
+     stage='VALIDATION'
+     if meta.get('quoteType')!='INDEX' or meta.get('symbol')!=ticker:raise ValueError('Index instrument identity/type not confirmed')
+     stage='DOWNLOAD'
+    frame=download(yf,ticker,start,(today+dt.timedelta(days=int(dt.datetime.now(dt.timezone(dt.timedelta(hours=5,minutes=30))).hour>=18))).isoformat(),deadline)
+    stage='VALIDATION'; rows=parse(normalize_extended(frame) or {'columns':['Close'],'index':[],'data':[]})
+    if not rows:raise ValueError('EMPTY_OR_UNAVAILABLE')
+    if kind=='INDEX':
+     if any(any(v is None for v in r[1:5]) for r in rows):raise ValueError('Missing index OHLC')
+     if start==cutoff and len(rows)<230:raise ValueError('Incomplete index history: '+str(len(rows)))
+     if rows[-1][0]<(today-dt.timedelta(days=7)).isoformat():raise ValueError('Stale index history')
+     rows=[(*r[:-1],None) for r in rows]
+    stage='DATABASE_PUBLICATION';report['changed']+=publish(db,kind,i,rows,'YAHOO:'+ticker)
   except Exception as exc:
-   status={'SOURCE_MAPPING':'NO_CONFIGURED_INDEX_SOURCE','DOWNLOAD':'SOURCE_UNAVAILABLE','VALIDATION':'VALIDATION_FAILED'}.get(stage,'DATABASE_FAILED');delay=7 if not ticker else 1
+   status={'SOURCE_MAPPING':'NO_CONFIGURED_INDEX_SOURCE','DOWNLOAD':'SOURCE_UNAVAILABLE','NSE_DOWNLOAD':'SOURCE_UNAVAILABLE','VALIDATION':'VALIDATION_FAILED'}.get(stage,'DATABASE_FAILED');delay=7 if not ticker else 1
    report['errors'].append({**info,'stage':stage,'error_type':type(exc).__name__,'error':diagnostic(exc),'status':status})
   next_retry=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(days=delay)).isoformat()
   try:
