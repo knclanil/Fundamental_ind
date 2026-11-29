@@ -58,6 +58,7 @@ class NSEIndexClient:
     def history(self, name, start, end, deadline):
         start,end = dt.date.fromisoformat(start),dt.date.fromisoformat(end)
         rows=[]; cursor=start
+        self.empty_windows=[]
         while cursor <= end:
             stop=min(end,cursor+dt.timedelta(days=89))
             for candidate in aliases(name):
@@ -69,6 +70,8 @@ class NSEIndexClient:
                 chunk=parse_rows(response.json(),name,cursor,stop)
                 if chunk: break
             if not chunk and (stop-cursor).days>=7:
-                raise ValueError('Empty NSE history window')
+                self.empty_windows.append((cursor.isoformat(),stop.isoformat()))
             rows.extend(chunk); cursor=stop+dt.timedelta(days=1)
+        if not rows:
+            raise ValueError(f'No valid NSE OHLC in requested range {start} to {end}; empty windows: {self.empty_windows}')
         return rows

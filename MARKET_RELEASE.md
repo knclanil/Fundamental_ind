@@ -36,3 +36,6 @@ Select MARKET and market_mode FAILED_AND_MISSING in Actions to bypass retry time
 
 ### NSE missing OHLC hotfix
 Explicit missing OHLC markers are skipped, never imputed. Invalid nonmissing values still fail. Existing completeness and freshness checks remain. Live recovery not tested.
+
+### Empty NSE window recovery
+Continue requesting later windows when an earlier window has no valid OHLC. Record empty window dates in market warnings when a series is returned; reject entirely empty series. Existing 230-row and freshness validation remain unchanged. No live API or database verification performed.

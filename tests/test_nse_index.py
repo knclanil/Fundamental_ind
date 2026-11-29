@@ -44,3 +44,28 @@ def test_missing_ohlc_skips_only_affected_row(missing):
  bad={**row,'HistoricalDate':'26-Nov-2026','OPEN':missing}
  assert parse_rows([bad,row], 'Nifty500 Growth 50',d-dt.timedelta(days=1),d)==[('2026-11-27',1000,1100,900,1050,None,None)]
  with pytest.raises(ValueError):parse_rows([{**row,'CLOSE':'garbage'}], 'Nifty500 Growth 50',d,d)
+
+class WindowSession:
+ def __init__(self, chunks):
+  self.headers={}; self.chunks=iter(chunks); self.calls=0
+ def post(self,*args,**kwargs):
+  self.calls+=1; data=next(self.chunks)
+  class Response:
+   def raise_for_status(self): pass
+   def json(self): return data
+  return Response()
+
+def test_empty_window_does_not_abort_later_history():
+ import time
+ row={'INDEX_NAME':'Nifty500 Growth 50','HistoricalDate':'01-Apr-2026','OPEN':100,'HIGH':110,'LOW':90,'CLOSE':105}
+ session=WindowSession([[],[row]])
+ client=NSEIndexClient(session)
+ assert client.history('Nifty500 Growth 50','2026-01-01','2026-04-02',time.monotonic()+30)==[('2026-04-01',100,110,90,105,None,None)]
+ assert client.empty_windows==[('2026-01-01','2026-03-31')]
+ assert session.calls==2
+
+def test_all_empty_history_rejected():
+ import time
+ client=NSEIndexClient(WindowSession([[],[]]))
+ with pytest.raises(ValueError,match='No valid NSE OHLC'):
+  client.history('Nifty500 Growth 50','2026-01-01','2026-04-10',time.monotonic()+30)

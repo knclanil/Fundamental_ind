@@ -137,6 +137,8 @@ def run(db,limit=20,minutes=35,recovery_limit=5,yf=None,index_only=False,nse=Non
      stage='NSE_DOWNLOAD';start=window(nc)
      if nse is None:nse=NSEIndexClient()
      rows=nse.history(index_names[i],start,end,deadline)
+     for a,b in getattr(nse,'empty_windows',[]):
+      report['warnings'].append({**info,'stage':'NSE_EMPTY_WINDOW','error':f'No valid OHLC from {a} to {b}'})
      stage='VALIDATION';validate(rows,start)
     info['source']=source
     stage='DATABASE_PUBLICATION';report['changed']+=publish(db,kind,i,rows,source)
