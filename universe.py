@@ -47,9 +47,17 @@ def merge_members(*sources):
             merged.setdefault(symbol,record)
     return merged
 
+PILOT = {
+    "AARTIPHARM": ("INE0LRU01027", "Healthcare", "Aarti Pharmalabs Ltd."),
+    "ABFRL": ("INE647O01011", "Consumer Services", "Aditya Birla Fashion and Retail Ltd."),
+    "ABLBL": ("INE14LE01019", "Consumer Services", "Aditya Birla Lifestyle Brands Ltd."),
+    "AVL": ("INE679V01027", "Consumer Services", "Aditya Vision Ltd."),
+    "ADVENZYMES": ("INE837H01020", "Healthcare", "Advanced Enzyme Tech Ltd."),
+}
+
 def fetch():
     large=fetch_source(URL,500,510,'constituents.csv')
-    micro=fetch_source(MICRO_URL,250,255,'microcap_constituents.csv')
+    micro=PILOT
     try:return merge_members(large,micro)
     except ValueError as e:raise RuntimeError(str(e)) from e
 

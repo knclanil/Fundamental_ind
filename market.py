@@ -64,7 +64,7 @@ def download(yf,ticker,start,end,deadline):
    if not any(x in msg for x in ('timeout','connection','429','rate limit','ratelimit','502','503','504')) or attempt==2 or time.monotonic()+2**attempt>=deadline:raise
    time.sleep(2**attempt)
 
-def run(db,limit=20,minutes=35,recovery_limit=5,yf=None,index_only=False,nse=None,mode="NORMAL"):
+def run(db,limit=20,minutes=35,recovery_limit=5,yf=None,index_only=False,nse=None,mode="NORMAL",company_symbols=None):
  if mode not in ("NORMAL","FAILED_ONLY","MISSING_ONLY","FAILED_AND_MISSING"):raise ValueError("Invalid recovery mode")
  install(db); deadline=time.monotonic()+minutes*60; today=dt.datetime.now(dt.timezone(dt.timedelta(hours=5,minutes=30))).date(); cutoff=(today-dt.timedelta(days=400)).isoformat(); stamp=dt.datetime.now(dt.timezone.utc).isoformat()
  # Include all current constituents, not just the active benchmark universe.
@@ -73,6 +73,8 @@ def run(db,limit=20,minutes=35,recovery_limit=5,yf=None,index_only=False,nse=Non
  index_names=dict(db.run('SELECT id,name FROM dm_index'))
  if index_only:
   companies=[]
+ if company_symbols is not None:
+  companies=[r for r in companies if r[1] in company_symbols];indices=[]
  entities=[('COMPANY',i,t or ticker_for(s)) for i,s,t in companies]+[('INDEX',i,INDEX_TICKERS.get(s)) for i,s in indices]
  states={(k,i):(retry,pid,status) for k,i,retry,pid,status in db.run('SELECT kind,entity_id,next_retry,payload_id,status FROM misc_market_data_queue')}
  def due(entity):
@@ -188,6 +190,7 @@ def run(db,limit=20,minutes=35,recovery_limit=5,yf=None,index_only=False,nse=Non
  return report
 
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('--limit',type=int,default=60);p.add_argument('--minutes',type=int,default=35);p.add_argument('--recovery-limit',type=int,default=5);p.add_argument('--index-only',action='store_true');p.add_argument('--mode',choices=['NORMAL','FAILED_ONLY','MISSING_ONLY','FAILED_AND_MISSING'],default='NORMAL');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--limit',type=int,default=60);p.add_argument('--minutes',type=int,default=35);p.add_argument('--recovery-limit',type=int,default=5);p.add_argument('--index-only',action='store_true');p.add_argument('--mode',choices=['NORMAL','FAILED_ONLY','MISSING_ONLY','FAILED_AND_MISSING'],default='NORMAL');p.add_argument('--pilot',action='store_true');a=p.parse_args()
  if not os.getenv('TURSO_DATABASE_URL') or not os.getenv('TURSO_AUTH_TOKEN'):raise SystemExit('Missing database configuration')
- out=Path('reports/market');out.mkdir(parents=True,exist_ok=True);r=run(DB(),a.limit,a.minutes,a.recovery_limit,index_only=a.index_only,mode=a.mode);(out/'summary.json').write_text(json.dumps(r,indent=2));print(r)
+ out=Path('reports/market');out.mkdir(parents=True,exist_ok=True);from universe import PILOT
+ r=run(DB(),a.limit,a.minutes,a.recovery_limit,index_only=a.index_only,mode=a.mode,company_symbols=set(PILOT) if a.pilot else None);(out/'summary.json').write_text(json.dumps(r,indent=2));print(r)

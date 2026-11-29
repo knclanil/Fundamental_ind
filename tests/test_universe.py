@@ -38,3 +38,14 @@ def test_microcap_expansion(tmp_path,monkeypatch):
  monkeypatch.setattr(universe,'fetch',fail)
  assert universe.refresh(db,tmp_path) is None
  assert db.run('SELECT count(*) FROM dm_company WHERE active=1')==[(751,)]
+
+def test_five_company_pilot(tmp_path,monkeypatch):
+ db=DB(str(tmp_path/'pilot'));db.init()
+ large={f'S{i}':(f'INE{i:09d}','Industry','Name') for i in range(501)}
+ seed(db,large)
+ seed(db,universe.PILOT,deactivate=False)
+ seed(db,universe.PILOT,deactivate=False)
+ assert db.run('SELECT count(*) FROM dm_company WHERE active=1')==[(506,)]
+ assert db.run('SELECT count(*) FROM misc_queue')==[(1012,)]
+ monkeypatch.setattr(universe,'fetch_source',lambda *a:large)
+ assert universe.fetch()==universe.merge_members(large,universe.PILOT)

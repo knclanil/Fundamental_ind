@@ -1,0 +1,34 @@
+name: Microcap - Five Company Pilot
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fundamental-pilot
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests
+      - run: |
+          python fleet.py --pilot --group CORE --limit 5 --minutes 15
+          cp -r reports/fleet reports/pilot-core
+          python fleet.py --pilot --group EXTENDED --limit 5 --minutes 15
+          python market.py --pilot --limit 5 --minutes 15
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: microcap-pilot-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/

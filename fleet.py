@@ -26,7 +26,7 @@ def normalize_extended(v):
   v=json.loads(v.to_json(orient='split',date_format='iso'))
  if isinstance(v,(dict,list,tuple)) and not v:return None
  return json.loads(json.dumps(v,sort_keys=True,default=str,allow_nan=False))
-def seed(db,members):
+def seed(db,members,deactivate=True):
  existing={r[0]:tuple(r[1:]) for r in db.run('SELECT c.isin,c.id,c.symbol,c.industry,c.name,c.active,t.ticker FROM dm_company c LEFT JOIN dm_ticker t ON t.company_id=c.id')}
  symbols={r[1]:isin for isin,r in existing.items()}
  for s,(isin,industry,name) in members.items():
@@ -43,7 +43,7 @@ def seed(db,members):
    if (cid,group) not in queues:db.run('INSERT OR IGNORE INTO misc_queue(company_id,dataset_group) VALUES(?,?)',(cid,group))
  # Only deactivate after both complete source lists were validated by refresh.
  wanted={v[0] for v in members.values()}
- retired=[r[0] for isin,r in existing.items() if r[4] and isin not in wanted]
+ retired=[r[0] for isin,r in existing.items() if deactivate and r[4] and isin not in wanted]
  for start in range(0,len(retired),100):
   batch=retired[start:start+100];db.run('UPDATE dm_company SET active=0 WHERE id IN ('+','.join('?' for _ in batch)+')',batch)
 MODULES = ("prices","shares","dividends","splits","institutional","major_holders","mutual_funds","earnings_estimates","revenue_estimates","recommendations")
@@ -107,19 +107,20 @@ def checkpoint(db,out,failures):
  report={'queue':db.run('SELECT * FROM vw_fund_acquisition_progress'),'modules':db.run('SELECT * FROM vw_fund_module_progress'),'occupied_bytes':db.occupied(),'failures':failures}
  temp=out/'summary.tmp';temp.write_text(json.dumps(report,indent=2));temp.replace(out/'summary.json');return report
 def main():
- p=argparse.ArgumentParser();p.add_argument('--limit',type=int,default=50);p.add_argument('--minutes',type=int,default=40);p.add_argument('--group',choices=['CORE','EXTENDED'],default='CORE');p.add_argument('--init-only',action='store_true');a=p.parse_args();deadline=time.monotonic()+a.minutes*60
+ p=argparse.ArgumentParser();p.add_argument('--limit',type=int,default=50);p.add_argument('--minutes',type=int,default=40);p.add_argument('--group',choices=['CORE','EXTENDED'],default='CORE');p.add_argument('--init-only',action='store_true');p.add_argument('--pilot',action='store_true');a=p.parse_args();deadline=time.monotonic()+a.minutes*60
  if not os.getenv('TURSO_DATABASE_URL') or not os.getenv('TURSO_AUTH_TOKEN'):raise RuntimeError('Remote credentials required')
  db=DB();db.init();install_wide(db)
  db.run("UPDATE misc_queue SET status='PARTIAL',next_retry=NULL WHERE status='RUNNING' AND julianday(last_attempt)<julianday('now','-2 hours')")
  if a.init_only:return
  import yfinance as yf
  out=Path('reports/fleet');out.mkdir(parents=True,exist_ok=True);failures=0
- members=refresh(db,out)
+ from universe import PILOT
+ members=PILOT if a.pilot else refresh(db,out)
  if members is not None:
   if db.occupied()>=380000000 or db.storage()>=400000000:raise RuntimeError("Storage safety threshold before universe expansion")
-  seed(db,members)
+  seed(db,members,deactivate=not a.pilot)
  checkpoint(db,out,failures)
- selected=db.run("SELECT c.id,c.symbol FROM misc_queue q JOIN dm_company c ON c.id=q.company_id WHERE c.active=1 AND q.dataset_group=? AND (q.next_retry IS NULL OR julianday(q.next_retry)<=julianday(?)) AND (q.dataset_group='EXTENDED' OR q.last_success IS NULL OR q.last_success<?) ORDER BY CASE WHEN q.status='PUBLISHED_UNVERIFIED' THEN 1 ELSE 0 END,COALESCE(q.last_attempt,''),c.symbol LIMIT ?",(a.group,now(),(datetime.now(timezone.utc)-timedelta(days=7)).isoformat(),a.limit))
+ selected=db.run("SELECT c.id,c.symbol FROM misc_queue q JOIN dm_company c ON c.id=q.company_id WHERE c.active=1 "+("AND c.symbol IN ("+','.join('?' for _ in PILOT)+") " if a.pilot else "")+"AND q.dataset_group=? AND (q.next_retry IS NULL OR julianday(q.next_retry)<=julianday(?)) AND (q.dataset_group='EXTENDED' OR q.last_success IS NULL OR q.last_success<?) ORDER BY CASE WHEN q.status='PUBLISHED_UNVERIFIED' THEN 1 ELSE 0 END,COALESCE(q.last_attempt,''),c.symbol LIMIT ?",((*PILOT,) if a.pilot else ())+(a.group,now(),(datetime.now(timezone.utc)-timedelta(days=7)).isoformat(),a.limit))
  outcome='NO_ELIGIBLE_COMPANIES' if not selected else 'BATCH_FINISHED';attempted=0
  for cid,s in selected:
   if time.monotonic()>=deadline:outcome='TIME_LIMIT_REACHED';break

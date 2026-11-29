@@ -1,7 +1,5 @@
 name: Nifty 500 fundamentals
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       dataset_group:

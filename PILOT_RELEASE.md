@@ -1,0 +1,4 @@
+# Five-company pilot
+Deploy this full repository to main. The Microcap - Five Company Pilot workflow runs on push or manual dispatch, with the existing Turso secrets. CORE, EXTENDED and MARKET are restricted to the five supplied symbols. Normal scheduled maintenance remains enabled. The full Microcap CSV is bypassed; the normal universe is Nifty 500 plus the five supplied records. Full Microcap membership registration is deferred. No full expansion is automatic.
+
+CORE publishes provider-available annual, quarterly and TTM facts. EXTENDED requests five years of daily prices and existing optional modules. MARKET publishes the existing 400-day analytical window. Missing periods are not fabricated. Check reports/pilot-core, reports/fleet and reports/market in the workflow artifact. Published status is unverified, not proof of full historical coverage. Existing storage guards remain. Live Yahoo DNS failed in the build environment; no live database writes were attempted.
