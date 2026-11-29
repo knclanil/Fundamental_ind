@@ -64,7 +64,8 @@ def download(yf,ticker,start,end,deadline):
    if not any(x in msg for x in ('timeout','connection','429','rate limit','ratelimit','502','503','504')) or attempt==2 or time.monotonic()+2**attempt>=deadline:raise
    time.sleep(2**attempt)
 
-def run(db,limit=20,minutes=35,recovery_limit=5,yf=None,index_only=False,nse=None):
+def run(db,limit=20,minutes=35,recovery_limit=5,yf=None,index_only=False,nse=None,mode="NORMAL"):
+ if mode not in ("NORMAL","FAILED_ONLY","MISSING_ONLY","FAILED_AND_MISSING"):raise ValueError("Invalid recovery mode")
  install(db); deadline=time.monotonic()+minutes*60; today=dt.datetime.now(dt.timezone(dt.timedelta(hours=5,minutes=30))).date(); cutoff=(today-dt.timedelta(days=400)).isoformat(); stamp=dt.datetime.now(dt.timezone.utc).isoformat()
  # Include all current constituents, not just the active benchmark universe.
  companies=db.run('SELECT c.id,c.symbol,t.ticker FROM dm_company c LEFT JOIN dm_ticker t ON t.company_id=c.id WHERE c.active=1 OR c.id IN (SELECT company_id FROM vw_index_constituents)')
@@ -77,13 +78,24 @@ def run(db,limit=20,minutes=35,recovery_limit=5,yf=None,index_only=False,nse=Non
  def due(entity):
   retry=states.get(entity[:2],(None,None,None))[0]
   return (entity[0]=='INDEX' and states.get(entity[:2],(None,None,None))[2]=='NO_CONFIGURED_INDEX_SOURCE') or not retry or dt.datetime.fromisoformat(retry.replace('Z','+00:00'))<=dt.datetime.fromisoformat(stamp)
- eligible=[e for e in entities if due(e)]
+ missing=set()
+ if mode in ('MISSING_ONLY','FAILED_AND_MISSING'):
+  # One bounded-history scan per table, not one scan per ticker.
+  for kind,table in [('COMPANY','ft_company_daily_price'),('INDEX','ft_index_daily_price')]:
+   if index_only and kind=='COMPANY':continue
+   complete={i for i, in db.run(f'SELECT entity_id FROM {table} WHERE trading_date>=? AND trading_date<=? GROUP BY entity_id,source HAVING count(*)>=230 AND min(trading_date)<=? AND max(trading_date)>=?',(cutoff,today.isoformat(),(today-dt.timedelta(days=365)).isoformat(),(today-dt.timedelta(days=7)).isoformat()))}
+   missing.update(e[:2] for e in entities if e[0]==kind and e[1] not in complete)
+ def selected(e):
+  failed=states.get(e[:2],(None,None,None))[2] not in (None,'AVAILABLE')
+  return due(e) if mode=='NORMAL' else (failed and mode in ('FAILED_ONLY','FAILED_AND_MISSING')) or (e[:2] in missing and mode in ('MISSING_ONLY','FAILED_AND_MISSING'))
+ eligible=[e for e in entities if selected(e)]
  eligible.sort(key=lambda x:(0 if x[0]=='INDEX' and x[2] and states.get(x[:2],(None,None,None))[2]=='NO_CONFIGURED_INDEX_SOURCE' else 1,states.get(x[:2],('',None,None))[0] or '',x[0],x[1]))
  failed=[e for e in eligible if states.get(e[:2],(None,None,None))[2] not in (None,'AVAILABLE','NO_CONFIGURED_INDEX_SOURCE') and e[2]]
  # Reserve a bounded recovery batch, then continue ordinary coverage.
  recovery=failed[:min(limit,recovery_limit)]
  entities=recovery+[e for e in eligible if e not in recovery and e not in failed]+failed[len(recovery):]
- report={'eligible':len(companies)+len(indices),'due':len(eligible),'attempted':0,'changed':0,'errors':[],'warnings':[],'attempts':[]}
+ if mode!='NORMAL':entities.sort(key=lambda e:(e[0]!='INDEX',states.get(e[:2],('',None,None))[0] or '',e[1]))
+ report={'mode':mode,'eligible':len(companies)+len(indices),'due':len(eligible),'attempted':0,'changed':0,'errors':[],'warnings':[],'attempts':[]}
  if yf is None:
   import yfinance as yf
  if hasattr(yf,'config') and hasattr(yf.config,'debug'):yf.config.debug.hide_exceptions=False
@@ -141,7 +153,7 @@ def run(db,limit=20,minutes=35,recovery_limit=5,yf=None,index_only=False,nse=Non
     stage='DATABASE_COVERAGE'
     table='ft_company_daily_price' if kind=='COMPANY' else 'ft_index_daily_price'
     first,last,count=db.run(f'SELECT min(trading_date),max(trading_date),count(*) FROM {table} WHERE entity_id=? AND source=?',(i,'YAHOO:'+ticker))[0]
-    start=cutoff if not first or (kind=='INDEX' and count<230) or first>(today-dt.timedelta(days=365)).isoformat() else max(cutoff,(dt.date.fromisoformat(last)-dt.timedelta(days=7)).isoformat())
+    start=cutoff if not first or ((kind=='INDEX' or mode in ('MISSING_ONLY','FAILED_AND_MISSING')) and count<230) or first>(today-dt.timedelta(days=365)).isoformat() else max(cutoff,(dt.date.fromisoformat(last)-dt.timedelta(days=7)).isoformat())
     stage='DOWNLOAD'
     if kind=='INDEX' and symbols[(kind,i)] in NEW_INDEX_TICKERS:
      meta=yf.Ticker(ticker).get_info()
@@ -168,9 +180,10 @@ def run(db,limit=20,minutes=35,recovery_limit=5,yf=None,index_only=False,nse=Non
   report['attempts'].append({**info,'status':status,'changed':report['changed']-before})
   if status=='DATABASE_FAILED':report['guard']='DATABASE_FAILURE_STOP';break
  report['outcome']=report.get('guard') or ('PARTIAL_PROGRESS' if report['errors'] and report['changed'] else 'SOURCE_UNAVAILABLE' if report['errors'] else 'SUCCESS_NEW_DATA' if report['changed'] else 'SUCCESS_UNCHANGED' if report['attempted'] else 'NO_ELIGIBLE_WORK')
+ report['unattempted_targets']=[{'kind':k,'id':i,'symbol':symbols[(k,i)],'ticker':t} for k,i,t in entities if (k,i) not in {(a['kind'],a['id']) for a in report['attempts']}]
  return report
 
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('--limit',type=int,default=60);p.add_argument('--minutes',type=int,default=35);p.add_argument('--recovery-limit',type=int,default=5);p.add_argument('--index-only',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--limit',type=int,default=60);p.add_argument('--minutes',type=int,default=35);p.add_argument('--recovery-limit',type=int,default=5);p.add_argument('--index-only',action='store_true');p.add_argument('--mode',choices=['NORMAL','FAILED_ONLY','MISSING_ONLY','FAILED_AND_MISSING'],default='NORMAL');a=p.parse_args()
  if not os.getenv('TURSO_DATABASE_URL') or not os.getenv('TURSO_AUTH_TOKEN'):raise SystemExit('Missing database configuration')
- out=Path('reports/market');out.mkdir(parents=True,exist_ok=True);r=run(DB(),a.limit,a.minutes,a.recovery_limit,index_only=a.index_only);(out/'summary.json').write_text(json.dumps(r,indent=2));print(r)
+ out=Path('reports/market');out.mkdir(parents=True,exist_ok=True);r=run(DB(),a.limit,a.minutes,a.recovery_limit,index_only=a.index_only,mode=a.mode);(out/'summary.json').write_text(json.dumps(r,indent=2));print(r)

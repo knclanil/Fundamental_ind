@@ -8,6 +8,10 @@ on:
         type: choice
         options: [CORE, EXTENDED, MEMBERSHIP, MARKET]
         default: CORE
+      market_mode:
+        type: choice
+        options: [NORMAL, FAILED_ONLY, MISSING_ONLY, FAILED_AND_MISSING]
+        default: NORMAL
   schedule:
     - cron: '7 1,7,13,19 * * *'
     - cron: '37 3,9,15,21 * * *'
@@ -29,8 +33,9 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
       - run: python -m pytest -q tests
-      - run: if [ "$DATASET_GROUP" = MEMBERSHIP ]; then python membership.py && python intelligence.py; elif [ "$DATASET_GROUP" = MARKET ]; then python market.py --limit 1000; else python fleet.py --limit 50 --minutes 40 --group "$DATASET_GROUP"; fi
+      - run: if [ "$DATASET_GROUP" = MEMBERSHIP ]; then python membership.py && python intelligence.py; elif [ "$DATASET_GROUP" = MARKET ]; then python market.py --limit 1000 --mode "$MARKET_MODE"; else python fleet.py --limit 50 --minutes 40 --group "$DATASET_GROUP"; fi
         env:
+          MARKET_MODE: ${{ inputs.market_mode || 'NORMAL' }}
           DATASET_GROUP: ${{ inputs.dataset_group || (github.event.schedule == '17 0,4,8,12,16,20 * * *' && 'MARKET') || (github.event.schedule == '52 2 * * *' && 'MEMBERSHIP') || (github.event.schedule == '37 3,9,15,21 * * *' && 'EXTENDED') || 'CORE' }}
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
