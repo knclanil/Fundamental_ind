@@ -1,0 +1,35 @@
+name: Assets - Historical Price Acquisition
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 5,11,17,23 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: fundamental-pilot
+  cancel-in-progress: false
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: pip install mcx-data
+        continue-on-error: true
+      - run: pip install git+https://github.com/rongardF/tvdatafeed.git
+        continue-on-error: true
+      - run: python -m pytest -q tests
+      - run: python assets.py --minutes 45
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: asset-price-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/assets/
+          retention-days: 14

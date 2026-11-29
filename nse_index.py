@@ -45,7 +45,7 @@ def parse_rows(raw, name, start, end):
             if not math.isfinite(x) or x <= 0:
                 raise ValueError('Invalid NSE price')
             return x
-        o,h,l,c = (price(item[k]) for k in ('OPEN','HIGH','LOW','CLOSE'))
+        o,h,l,c = (price(item.get(k)) for k in ('OPEN','HIGH','LOW','CLOSE'))
         if c is None:
             continue
         if (h is not None and any(v is not None and v > h for v in (o,l,c))) or (l is not None and any(v is not None and v < l for v in (o,c))):

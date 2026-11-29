@@ -1,0 +1,896 @@
+[
+  {
+    "code": "NIFTY_50",
+    "name": "Nifty 50",
+    "asset_class": "EQUITY",
+    "ticker": "^NSEI",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_NEXT_50",
+    "name": "Nifty Next 50",
+    "asset_class": "EQUITY",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_100",
+    "name": "Nifty 100",
+    "asset_class": "EQUITY",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_200",
+    "name": "Nifty 200",
+    "asset_class": "EQUITY",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_500",
+    "name": "Nifty 500",
+    "asset_class": "EQUITY",
+    "ticker": "^CRSLDX",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_TOTAL_MARKET",
+    "name": "Nifty Total Market",
+    "asset_class": "EQUITY",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_MIDCAP_50",
+    "name": "Nifty Midcap 50",
+    "asset_class": "EQUITY",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_MIDCAP_100",
+    "name": "Nifty Midcap 100",
+    "asset_class": "EQUITY",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_MIDCAP_150",
+    "name": "Nifty Midcap 150",
+    "asset_class": "EQUITY",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_SMALLCAP_50",
+    "name": "Nifty Smallcap 50",
+    "asset_class": "EQUITY",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_SMALLCAP_100",
+    "name": "Nifty Smallcap 100",
+    "asset_class": "EQUITY",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_SMALLCAP_250",
+    "name": "Nifty Smallcap 250",
+    "asset_class": "EQUITY",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_MICROCAP_250",
+    "name": "Nifty Microcap 250",
+    "asset_class": "EQUITY",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "GOLD",
+    "name": "Gold",
+    "asset_class": "PRECIOUS_METAL",
+    "ticker": "GC=F",
+    "currency": "USD",
+    "price_type": "FUTURES_QUOTE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "SILVER",
+    "name": "Silver",
+    "asset_class": "PRECIOUS_METAL",
+    "ticker": "SI=F",
+    "currency": "USD",
+    "price_type": "FUTURES_QUOTE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "COPPER",
+    "name": "Copper",
+    "asset_class": "INDUSTRIAL_METAL",
+    "ticker": "HG=F",
+    "currency": "USD",
+    "price_type": "FUTURES_QUOTE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "ALUMINIUM",
+    "name": "Aluminium",
+    "asset_class": "INDUSTRIAL_METAL",
+    "ticker": "ALI=F",
+    "currency": "USD",
+    "price_type": "FUTURES_QUOTE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "BRENT",
+    "name": "Brent",
+    "asset_class": "ENERGY",
+    "ticker": "BZ=F",
+    "currency": "USD",
+    "price_type": "FUTURES_QUOTE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "WTI",
+    "name": "WTI",
+    "asset_class": "ENERGY",
+    "ticker": "CL=F",
+    "currency": "USD",
+    "price_type": "FUTURES_QUOTE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "NATURAL_GAS",
+    "name": "Natural gas",
+    "asset_class": "ENERGY",
+    "ticker": "NG=F",
+    "currency": "USD",
+    "price_type": "FUTURES_QUOTE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "COTTON",
+    "name": "Cotton",
+    "asset_class": "AGRICULTURE",
+    "ticker": "CT=F",
+    "currency": "USD",
+    "price_type": "FUTURES_QUOTE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "SUGAR",
+    "name": "Sugar",
+    "asset_class": "AGRICULTURE",
+    "ticker": "SB=F",
+    "currency": "USD",
+    "price_type": "FUTURES_QUOTE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "WHEAT",
+    "name": "Wheat",
+    "asset_class": "AGRICULTURE",
+    "ticker": "ZW=F",
+    "currency": "USD",
+    "price_type": "FUTURES_QUOTE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "RICE",
+    "name": "Rice",
+    "asset_class": "AGRICULTURE",
+    "ticker": "ZR=F",
+    "currency": "USD",
+    "price_type": "FUTURES_QUOTE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "NIFTY_REITS_INVITS",
+    "name": "Nifty REITs & InvITs",
+    "asset_class": "REAL_ASSET",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "USD_INR",
+    "name": "USD/INR",
+    "asset_class": "CURRENCY",
+    "ticker": "INR=X",
+    "currency": "INR",
+    "price_type": "FX_RATE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "EUR_INR",
+    "name": "EUR/INR",
+    "asset_class": "CURRENCY",
+    "ticker": "EURINR=X",
+    "currency": "INR",
+    "price_type": "FX_RATE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "GBP_INR",
+    "name": "GBP/INR",
+    "asset_class": "CURRENCY",
+    "ticker": "GBPINR=X",
+    "currency": "INR",
+    "price_type": "FX_RATE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "JPY_INR",
+    "name": "JPY/INR",
+    "asset_class": "CURRENCY",
+    "ticker": "JPYINR=X",
+    "currency": "INR",
+    "price_type": "FX_RATE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "CNY_INR",
+    "name": "CNY/INR",
+    "asset_class": "CURRENCY",
+    "ticker": "CNYINR=X",
+    "currency": "INR",
+    "price_type": "FX_RATE",
+    "index": false,
+    "provider": "YAHOO"
+  },
+  {
+    "code": "NIFTY_ALPHA_INDEX",
+    "name": "Nifty Alpha Index",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTYALPHA50.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_DIVIDEND_OPPORTUNITIES_50",
+    "name": "Nifty Dividend Opportunities 50",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTYDIVOPP50.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_LOW_VOLATILITY_50",
+    "name": "Nifty Low Volatility 50",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTYLOWVOL50.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY100_LOW_VOLATILITY_30",
+    "name": "Nifty100 Low Volatility 30",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTY100LOWVOL30.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY100_QUALITY_30",
+    "name": "Nifty100 Quality 30",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTY100QUALTY30.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY200_ALPHA_30",
+    "name": "Nifty200 Alpha 30",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTY200ALPHA30.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY200_MOMENTUM_30",
+    "name": "Nifty200 Momentum 30",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTY200MOMENTM30.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY200_QUALITY_30",
+    "name": "Nifty200 Quality 30",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTY200QUALTY30.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY200_VALUE_30",
+    "name": "Nifty200 Value 30",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTY200VALUE30.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY50_VALUE_20",
+    "name": "Nifty50 Value 20",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTY50VALUE20.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY500_GROWTH_50",
+    "name": "Nifty500 Growth 50",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTY500GROWTH50.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY500_LOW_VOLATILITY_50",
+    "name": "Nifty500 Low Volatility 50",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTY500LOWVOL50.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY500_MOMENTUM_50",
+    "name": "Nifty500 Momentum 50",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTY500MOMENTM50.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY500_QUALITY_50",
+    "name": "Nifty500 Quality 50",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTY500QUALTY50.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY500_VALUE_50",
+    "name": "Nifty500 Value 50",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTY500VALUE50.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_AUTO",
+    "name": "Nifty Auto",
+    "asset_class": "EQUITY",
+    "ticker": "^CNXAUTO",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_BANK",
+    "name": "Nifty Bank",
+    "asset_class": "EQUITY",
+    "ticker": "^NSEBANK",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_ENERGY",
+    "name": "Nifty Energy",
+    "asset_class": "EQUITY",
+    "ticker": "^CNXENERGY",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_FMCG",
+    "name": "Nifty FMCG",
+    "asset_class": "EQUITY",
+    "ticker": "^CNXFMCG",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_FINANCIAL_SERVICES",
+    "name": "Nifty Financial Services",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTY_FIN_SERVICE.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_IT",
+    "name": "Nifty IT",
+    "asset_class": "EQUITY",
+    "ticker": "^CNXIT",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_MEDIA",
+    "name": "Nifty Media",
+    "asset_class": "EQUITY",
+    "ticker": "^CNXMEDIA",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_METAL",
+    "name": "Nifty Metal",
+    "asset_class": "EQUITY",
+    "ticker": "^CNXMETAL",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_OIL_GAS",
+    "name": "Nifty Oil & Gas",
+    "asset_class": "EQUITY",
+    "ticker": "NIFTY_OIL_AND_GAS.NS",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_PSU_BANK",
+    "name": "Nifty PSU Bank",
+    "asset_class": "EQUITY",
+    "ticker": "^CNXPSUBANK",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_PHARMA",
+    "name": "Nifty Pharma",
+    "asset_class": "EQUITY",
+    "ticker": "^CNXPHARMA",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_REALTY",
+    "name": "Nifty Realty",
+    "asset_class": "EQUITY",
+    "ticker": "^CNXREALTY",
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_INDIA_DEFENCE",
+    "name": "Nifty India Defence",
+    "asset_class": "EQUITY",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_INDIA_MANUFACTURING",
+    "name": "Nifty India Manufacturing",
+    "asset_class": "EQUITY",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY_INFRASTRUCTURE",
+    "name": "Nifty Infrastructure",
+    "asset_class": "EQUITY",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "NIFTY50_EQUAL_WEIGHT",
+    "name": "Nifty50 Equal Weight",
+    "asset_class": "EQUITY",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "PRICE_INDEX",
+    "index": true,
+    "provider": "NSE"
+  },
+  {
+    "code": "GSEC_SHORT",
+    "name": "Nifty Short Duration G-Sec Index",
+    "asset_class": "GOVERNMENT_BOND",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "GSEC_MEDIUM",
+    "name": "Nifty Medium Duration G-Sec Index",
+    "asset_class": "GOVERNMENT_BOND",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "GSEC_LONG",
+    "name": "Nifty Long Duration G-Sec Index",
+    "asset_class": "GOVERNMENT_BOND",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "GSEC_10Y",
+    "name": "Nifty 10 yr Benchmark G-Sec",
+    "asset_class": "GOVERNMENT_BOND",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "SDL_3Y",
+    "name": "Nifty 3 Year SDL",
+    "asset_class": "GOVERNMENT_BOND",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "SDL_5Y",
+    "name": "Nifty 5 Year SDL",
+    "asset_class": "GOVERNMENT_BOND",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "SDL_10Y",
+    "name": "Nifty 10 Year SDL",
+    "asset_class": "GOVERNMENT_BOND",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "AAA_SHORT",
+    "name": "Nifty AAA Short Duration Bond Index",
+    "asset_class": "CORPORATE_BOND",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "AAA_MEDIUM",
+    "name": "Nifty AAA Medium Duration Bond Index",
+    "asset_class": "CORPORATE_BOND",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "AAA_LONG",
+    "name": "Nifty AAA Long Duration Bond Index",
+    "asset_class": "CORPORATE_BOND",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "AA_CORPORATE",
+    "name": "Nifty AA Corporate Bond",
+    "asset_class": "CORPORATE_BOND",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "CORPORATE_B1",
+    "name": "Nifty Corporate Bond Index B-I",
+    "asset_class": "CORPORATE_BOND",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "CORPORATE_B2",
+    "name": "Nifty Corporate Bond Index B-II",
+    "asset_class": "CORPORATE_BOND",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "BANKING_PSU_DEBT",
+    "name": "Nifty Banking & PSU Bond",
+    "asset_class": "CORPORATE_BOND",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "LIQUID_INDEX",
+    "name": "Nifty Liquid Index",
+    "asset_class": "MONEY_MARKET",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "OVERNIGHT_INDEX",
+    "name": "Nifty 1D Rate Index",
+    "asset_class": "MONEY_MARKET",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "TBILL_91D",
+    "name": "Nifty 91 Day T-Bill Index",
+    "asset_class": "MONEY_MARKET",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "TBILL_182D",
+    "name": "Nifty 182 Day T-Bill Index",
+    "asset_class": "MONEY_MARKET",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "TBILL_364D",
+    "name": "Nifty 364 Day T-Bill Index",
+    "asset_class": "MONEY_MARKET",
+    "provider": "FIXED_NSE",
+    "ticker": null,
+    "currency": "INR",
+    "price_type": "TOTAL_RETURN_INDEX",
+    "index": false
+  },
+  {
+    "code": "ZINC_MCX",
+    "name": "Zinc",
+    "asset_class": "INDUSTRIAL_METAL",
+    "ticker": "ZINC",
+    "currency": "INR",
+    "price_type": "SPOT",
+    "index": false,
+    "provider": "MCX"
+  },
+  {
+    "code": "ZINC_GLOBAL",
+    "name": "Zinc global monthly",
+    "asset_class": "INDUSTRIAL_METAL",
+    "provider": "FRED",
+    "ticker": "PZINCUSDM",
+    "currency": "USD",
+    "price_type": "MONTHLY_SPOT_REFERENCE",
+    "index": false,
+    "frequency": "MONTHLY"
+  },
+  {
+    "code": "NICKEL_MCX",
+    "name": "Nickel",
+    "asset_class": "INDUSTRIAL_METAL",
+    "ticker": "NICKEL",
+    "currency": "INR",
+    "price_type": "SPOT",
+    "index": false,
+    "provider": "MCX"
+  },
+  {
+    "code": "NICKEL_GLOBAL",
+    "name": "Nickel global monthly",
+    "asset_class": "INDUSTRIAL_METAL",
+    "provider": "FRED",
+    "ticker": "PNICKUSDM",
+    "currency": "USD",
+    "price_type": "MONTHLY_SPOT_REFERENCE",
+    "index": false,
+    "frequency": "MONTHLY"
+  },
+  {
+    "code": "LEAD_MCX",
+    "name": "Lead",
+    "asset_class": "INDUSTRIAL_METAL",
+    "ticker": "LEAD",
+    "currency": "INR",
+    "price_type": "SPOT",
+    "index": false,
+    "provider": "MCX"
+  },
+  {
+    "code": "LEAD_GLOBAL",
+    "name": "Lead global monthly",
+    "asset_class": "INDUSTRIAL_METAL",
+    "provider": "FRED",
+    "ticker": "PLEADUSDM",
+    "currency": "USD",
+    "price_type": "MONTHLY_SPOT_REFERENCE",
+    "index": false,
+    "frequency": "MONTHLY"
+  },
+  {
+    "code": "PALM_OIL_FCPO",
+    "name": "Palm oil",
+    "asset_class": "AGRICULTURE",
+    "ticker": "FCPO1!",
+    "currency": "MYR",
+    "price_type": "FUTURES_QUOTE",
+    "index": false,
+    "provider": "TV"
+  },
+  {
+    "code": "PALM_OIL_GLOBAL",
+    "name": "Palm oil global monthly",
+    "asset_class": "AGRICULTURE",
+    "provider": "FRED",
+    "ticker": "PPOILUSDM",
+    "currency": "USD",
+    "price_type": "MONTHLY_SPOT_REFERENCE",
+    "index": false,
+    "frequency": "MONTHLY"
+  },
+  {
+    "code": "MYRINR",
+    "name": "MYR/INR",
+    "asset_class": "CURRENCY",
+    "provider": "YAHOO",
+    "ticker": "MYRINR=X",
+    "currency": "INR",
+    "price_type": "FX_RATE",
+    "index": false
+  }
+]
