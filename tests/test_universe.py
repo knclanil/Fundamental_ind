@@ -19,3 +19,22 @@ def test_fallback(tmp_path,monkeypatch):
  assert universe.refresh(db,tmp_path) is None
  assert db.run('SELECT * FROM misc_queue')==before
  assert json.loads((tmp_path/'universe_status.json').read_text())['status']=='EXISTING_DATABASE_UNIVERSE'
+
+def test_microcap_expansion(tmp_path,monkeypatch):
+ db=DB(str(tmp_path/'expanded'));db.init()
+ large={f'S{i}':(f'INE{i:09d}','Industry','Name') for i in range(501)}
+ micro={f'S{i}':(f'INE{i:09d}','Industry','Name') for i in range(501,751)}
+ seed(db,large)
+ cid=db.run("SELECT id FROM dm_company WHERE symbol='S0'")[0][0]
+ db.run("UPDATE misc_queue SET status='PUBLISHED_UNVERIFIED' WHERE company_id=?",(cid,))
+ merged=universe.merge_members(large,micro)
+ seed(db,merged);seed(db,merged)
+ assert db.run('SELECT count(*) FROM dm_company WHERE active=1')==[(751,)]
+ assert db.run('SELECT count(*) FROM misc_queue')==[(1502,)]
+ assert db.run('SELECT status FROM misc_queue WHERE company_id=?',(cid,))==[('PUBLISHED_UNVERIFIED',)]*2
+ assert len(universe.merge_members(large,{'S0':large['S0']}))==501
+ with pytest.raises(ValueError):universe.merge_members(large,{'S0':micro['S501']})
+ def fail():raise RuntimeError('microcap unavailable')
+ monkeypatch.setattr(universe,'fetch',fail)
+ assert universe.refresh(db,tmp_path) is None
+ assert db.run('SELECT count(*) FROM dm_company WHERE active=1')==[(751,)]

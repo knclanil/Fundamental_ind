@@ -6,7 +6,7 @@ def csv(ids):
  return 'Symbol,ISIN Code,Company Name,Industry\n'+''.join(f'S{i},INE{i:09d},Company {i},Industry\n' for i in ids)
 def test_history(tmp_path):
  d=DB(str(tmp_path/'test.db'));init(d);init(d)
- assert d.run('SELECT count(*) FROM dm_data_source')==[(32,)]
+ assert d.run('SELECT count(*) FROM dm_data_source')==[(33,)]
  iid,sid=d.run("SELECT index_id,id FROM dm_data_source WHERE expected=50 LIMIT 1")[0]
  assert publish(d,iid,sid,csv(range(5)),None)=='PUBLISHED_UNVERIFIED'
  assert publish(d,iid,sid,csv(range(5)),None)=='UNCHANGED'

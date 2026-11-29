@@ -284,5 +284,13 @@
     "factors": [],
     "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv",
     "expected": 500
+  },
+  {
+    "code": "NIFTY_MICROCAP_250",
+    "name": "Nifty Microcap 250",
+    "category": "BENCHMARK",
+    "factors": [],
+    "url": "https://www.niftyindices.com/IndexConstituent/ind_niftymicrocap250_list.csv",
+    "expected": 250
   }
 ]

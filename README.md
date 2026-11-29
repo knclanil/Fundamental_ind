@@ -48,3 +48,9 @@ Financial base now includes EPS (unscaled), pretax income and investing/financin
 
 ## Market tracking candidate
 See [MARKET_RELEASE.md](MARKET_RELEASE.md) for deployment, SQL and limitations.
+
+## Nifty 500 + Nifty Microcap 250 expansion
+
+CORE and EXTENDED refresh both official constituent lists, validate each independently, and merge by ISIN. Conflicting symbols/ISINs block reseeding. If either download fails, the previously seeded complete queue is retained; no partial source list deactivates existing companies. Existing financial and market records are retained. New companies receive CORE and EXTENDED queues; MARKET includes active companies automatically. The Microcap benchmark is registered as NIFTY_MICROCAP_250 and uses the existing NSE historical API directly (no unverified Yahoo ticker). MEMBERSHIP records observed constituent history. Existing schedules and storage limits are unchanged. The existing relative-strength benchmark remains Nifty 500.
+
+Deploy the complete repository including hidden workflows. Push to main starts CORE; scheduled CORE, EXTENDED, MEMBERSHIP and MARKET runs continue automatically. For acceleration dispatch CORE, EXTENDED, then MARKET; use MEMBERSHIP to record the new index constituents. Do not reset the database. Review reports/fleet/universe_status.json and microcap_constituents.csv for live universe confirmation. Live endpoint and expanded resource use are not verified locally. The 400 MB allocated/380 MB occupied guards remain unchanged and can stop acquisition; no live quota measurement is provided.

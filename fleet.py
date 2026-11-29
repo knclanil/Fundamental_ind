@@ -27,15 +27,25 @@ def normalize_extended(v):
  if isinstance(v,(dict,list,tuple)) and not v:return None
  return json.loads(json.dumps(v,sort_keys=True,default=str,allow_nan=False))
 def seed(db,members):
- existing={r[0]:tuple(r[1:]) for r in db.run('SELECT c.symbol,c.isin,c.industry,c.name,t.ticker FROM dm_company c JOIN dm_ticker t ON t.company_id=c.id WHERE c.active=1')}
- expected={s:(isin,industry,name,ticker_for(s)) for s,(isin,industry,name) in members.items()}
- if existing==expected and int(db.run('SELECT count(*) FROM misc_queue q JOIN dm_company c ON c.id=q.company_id WHERE c.active=1 AND q.dataset_group IN (\'CORE\',\'EXTENDED\')')[0][0])==2*len(members):return
+ existing={r[0]:tuple(r[1:]) for r in db.run('SELECT c.isin,c.id,c.symbol,c.industry,c.name,c.active,t.ticker FROM dm_company c LEFT JOIN dm_ticker t ON t.company_id=c.id')}
+ symbols={r[1]:isin for isin,r in existing.items()}
  for s,(isin,industry,name) in members.items():
-  db.run('INSERT INTO dm_company(isin,symbol,name,industry) VALUES(?,?,?,?) ON CONFLICT(isin) DO UPDATE SET symbol=excluded.symbol,name=excluded.name,industry=excluded.industry,active=1',(isin,s,name,industry))
-  db.run('INSERT INTO dm_ticker SELECT id,? FROM dm_company WHERE isin=? ON CONFLICT(company_id) DO UPDATE SET ticker=excluded.ticker',(ticker_for(s),isin))
-  db.run("INSERT OR IGNORE INTO misc_queue(company_id,dataset_group) SELECT id,'CORE' FROM dm_company WHERE isin=?",(isin,))
-  db.run("INSERT OR IGNORE INTO misc_queue(company_id,dataset_group) SELECT id,'EXTENDED' FROM dm_company WHERE isin=?",(isin,))
- marks=','.join('?' for _ in members);db.run(f'UPDATE dm_company SET active=0 WHERE isin NOT IN ({marks})',tuple(v[0] for v in members.values()))
+  if s in symbols and symbols[s]!=isin:raise ValueError('Symbol/ISIN conflict: '+s)
+ queues={(cid,g) for cid,g in db.run('SELECT company_id,dataset_group FROM misc_queue')}
+ for s,(isin,industry,name) in members.items():
+  old=existing.get(isin); ticker=ticker_for(s)
+  if not old or tuple(old[1:5])!=(s,industry,name,1):
+   cid=db.run('INSERT INTO dm_company(isin,symbol,name,industry) VALUES(?,?,?,?) ON CONFLICT(isin) DO UPDATE SET symbol=excluded.symbol,name=excluded.name,industry=excluded.industry,active=1 RETURNING id',(isin,s,name,industry))[0][0]
+  else:cid=old[0]
+  if not old or old[5]!=ticker:
+   db.run('INSERT INTO dm_ticker VALUES(?,?) ON CONFLICT(company_id) DO UPDATE SET ticker=excluded.ticker',(cid,ticker))
+  for group in ('CORE','EXTENDED'):
+   if (cid,group) not in queues:db.run('INSERT OR IGNORE INTO misc_queue(company_id,dataset_group) VALUES(?,?)',(cid,group))
+ # Only deactivate after both complete source lists were validated by refresh.
+ wanted={v[0] for v in members.values()}
+ retired=[r[0] for isin,r in existing.items() if r[4] and isin not in wanted]
+ for start in range(0,len(retired),100):
+  batch=retired[start:start+100];db.run('UPDATE dm_company SET active=0 WHERE id IN ('+','.join('?' for _ in batch)+')',batch)
 MODULES = ("prices","shares","dividends","splits","institutional","major_holders","mutual_funds","earnings_estimates","revenue_estimates","recommendations")
 REQUIRED = {"prices", "shares"}
 def acquire(factory,s,group,modules=None):
@@ -105,7 +115,9 @@ def main():
  import yfinance as yf
  out=Path('reports/fleet');out.mkdir(parents=True,exist_ok=True);failures=0
  members=refresh(db,out)
- if members is not None:seed(db,members)
+ if members is not None:
+  if db.occupied()>=380000000 or db.storage()>=400000000:raise RuntimeError("Storage safety threshold before universe expansion")
+  seed(db,members)
  checkpoint(db,out,failures)
  selected=db.run("SELECT c.id,c.symbol FROM misc_queue q JOIN dm_company c ON c.id=q.company_id WHERE c.active=1 AND q.dataset_group=? AND (q.next_retry IS NULL OR julianday(q.next_retry)<=julianday(?)) AND (q.dataset_group='EXTENDED' OR q.last_success IS NULL OR q.last_success<?) ORDER BY CASE WHEN q.status='PUBLISHED_UNVERIFIED' THEN 1 ELSE 0 END,COALESCE(q.last_attempt,''),c.symbol LIMIT ?",(a.group,now(),(datetime.now(timezone.utc)-timedelta(days=7)).isoformat(),a.limit))
  outcome='NO_ELIGIBLE_COMPANIES' if not selected else 'BATCH_FINISHED';attempted=0
