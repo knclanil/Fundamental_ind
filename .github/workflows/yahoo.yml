@@ -1,5 +1,7 @@
-name: Nifty 500 fundamentals
+name: Nifty 500 and Microcap fundamentals
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       dataset_group:

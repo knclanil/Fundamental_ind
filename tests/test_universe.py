@@ -49,3 +49,14 @@ def test_five_company_pilot(tmp_path,monkeypatch):
  assert db.run('SELECT count(*) FROM misc_queue')==[(1012,)]
  monkeypatch.setattr(universe,'fetch_source',lambda *a:large)
  assert universe.fetch()==universe.merge_members(large,universe.PILOT)
+
+
+def test_full_source_and_diagnostics(monkeypatch):
+ large={f'S{i}':(f'INE{i:09d}','Industry','Name') for i in range(501)}
+ micro=dict(universe.PILOT)
+ micro.update({f'M{i}':(f'INE{i:09d}','Industry','Name') for i in range(501,746)})
+ monkeypatch.setattr(universe,'fetch_source',lambda url,*a:large if url==universe.URL else micro)
+ assert len(universe.fetch())==751
+ header='Company Name,Industry,Symbol,Series,ISIN Code\n'
+ assert universe.parse(header+'Name,,abc,EQ,INE000000001\n,,,,\n',1,1)=={'ABC':('INE000000001','UNKNOWN','Name')}
+ with pytest.raises(ValueError,match='row 2'):universe.parse(header+'Name,Industry,ABC,EQ,BAD\n',1,1)

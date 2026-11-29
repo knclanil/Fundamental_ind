@@ -1,1 +1,1 @@
-40 tests passed locally. Live Yahoo DNS resolution failed.
+python -m pytest -q tests: 41 passed

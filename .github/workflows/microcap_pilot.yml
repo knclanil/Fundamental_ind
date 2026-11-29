@@ -1,7 +1,5 @@
 name: Microcap - Five Company Pilot
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

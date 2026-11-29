@@ -10,9 +10,17 @@ def parse(raw,minimum=500,maximum=510):
     if not required.issubset(reader.fieldnames or []):raise ValueError(f'Unexpected constituent CSV headers: {str(reader.fieldnames)[:250]}')
     result={}
     for r in reader:
-        s=r['Symbol'].strip(); isin=r['ISIN Code'].strip()
-        if not re.fullmatch(r'[A-Z0-9&._-]+',s) or not re.fullmatch(r'IN[A-Z0-9]{10}',isin) or s in result or not r['Industry'].strip() or not r['Company Name'].strip():raise ValueError('Invalid constituent')
-        result[s]=(isin,r['Industry'].strip(),r['Company Name'].strip())
+        if not any(str(v or '').strip() for v in r.values()):continue
+        if None in r or any(r.get(k) is None for k in required):
+            raise ValueError(f'Malformed constituent row {reader.line_num}')
+        s=r['Symbol'].strip().upper(); isin=r['ISIN Code'].strip().upper()
+        industry=r['Industry'].strip() or 'UNKNOWN'
+        name=r['Company Name'].strip()
+        if not re.fullmatch(r'[A-Z0-9&._-]+',s) or not re.fullmatch(r'IN[A-Z0-9]{10}',isin) or s in result or not name:
+            raise ValueError(f'Invalid constituent row {reader.line_num}: symbol={s!r}, ISIN={isin!r}, name={name!r}')
+        if 'Series' in r and (r['Series'] or '').strip().upper()!='EQ':
+            raise ValueError(f'Unexpected series at row {reader.line_num}: {s}')
+        result[s]=(isin,industry,name)
     if not minimum<=len(result)<=maximum or len({v[0] for v in result.values()})!=len(result):
         raise ValueError(f'Unexpected constituent inventory: {len(result)} symbols, {len({v[0] for v in result.values()})} unique ISINs; expected {minimum}–{maximum}')
     return result
@@ -24,8 +32,8 @@ def fetch_source(url,minimum,maximum,filename):
         try:
             r=requests.get(url,headers={'User-Agent':'Mozilla/5.0','Accept':'text/csv,*/*'},timeout=30);r.raise_for_status()
             text=r.content.decode('utf-8-sig')
-            members=parse(text,minimum,maximum)
             (out/filename).write_text(text,encoding='utf-8')
+            members=parse(text,minimum,maximum)
             print(f'Official constituent count: {len(members)}',flush=True);return members
         except (requests.RequestException,ValueError,UnicodeError) as e:
             errors.append(f'{type(e).__name__}: {e}')
@@ -57,8 +65,8 @@ PILOT = {
 
 def fetch():
     large=fetch_source(URL,500,510,'constituents.csv')
-    micro=PILOT
-    try:return merge_members(large,micro)
+    micro=fetch_source(MICRO_URL,250,255,'microcap_constituents.csv')
+    try:return merge_members(large,micro,{s:r for s,r in PILOT.items() if r[0] not in {v[0] for v in list(large.values())+list(micro.values())}})
     except ValueError as e:raise RuntimeError(str(e)) from e
 
 def refresh(db,out):
@@ -68,7 +76,7 @@ def refresh(db,out):
     except RuntimeError as e:
         rows=db.run("SELECT c.symbol,c.isin,c.industry,c.name FROM dm_company c JOIN dm_ticker t ON t.company_id=c.id WHERE c.active=1 AND EXISTS (SELECT 1 FROM misc_queue q WHERE q.company_id=c.id AND q.dataset_group='CORE') AND EXISTS (SELECT 1 FROM misc_queue q WHERE q.company_id=c.id AND q.dataset_group='EXTENDED')")
         cached={s:(i,d,n) for s,i,d,n in rows}
-        if not 500<=len(cached)<=765 or len({v[0] for v in cached.values()})!=len(cached):
+        if not 500<=len(cached)<=775 or len({v[0] for v in cached.values()})!=len(cached):
             (out/'universe_status.json').write_text(json.dumps({'status':'BLOCKED','error':str(e),'cached_count':len(cached)}))
             raise
         (out/'universe_status.json').write_text(json.dumps({'status':'EXISTING_DATABASE_UNIVERSE','error':str(e),'count':len(cached)}))
