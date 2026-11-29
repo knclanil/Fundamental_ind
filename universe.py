@@ -18,8 +18,10 @@ def parse(raw,minimum=500,maximum=510):
         name=r['Company Name'].strip()
         if not re.fullmatch(r'[A-Z0-9&._-]+',s) or not re.fullmatch(r'IN[A-Z0-9]{10}',isin) or s in result or not name:
             raise ValueError(f'Invalid constituent row {reader.line_num}: symbol={s!r}, ISIN={isin!r}, name={name!r}')
+        # Official index membership, not trading series, defines this universe.
+        # Series can change (e.g. surveillance or newly listed securities).
         if 'Series' in r and (r['Series'] or '').strip().upper()!='EQ':
-            raise ValueError(f'Unexpected series at row {reader.line_num}: {s}')
+            print(f'NOTICE: retaining official constituent {s} at row {reader.line_num}; series={r["Series"]!r}',flush=True)
         result[s]=(isin,industry,name)
     if not minimum<=len(result)<=maximum or len({v[0] for v in result.values()})!=len(result):
         raise ValueError(f'Unexpected constituent inventory: {len(result)} symbols, {len({v[0] for v in result.values()})} unique ISINs; expected {minimum}–{maximum}')

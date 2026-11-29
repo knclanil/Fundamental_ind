@@ -60,3 +60,11 @@ def test_full_source_and_diagnostics(monkeypatch):
  header='Company Name,Industry,Symbol,Series,ISIN Code\n'
  assert universe.parse(header+'Name,,abc,EQ,INE000000001\n,,,,\n',1,1)=={'ABC':('INE000000001','UNKNOWN','Name')}
  with pytest.raises(ValueError,match='row 2'):universe.parse(header+'Name,Industry,ABC,EQ,BAD\n',1,1)
+
+@pytest.mark.parametrize('series',['BE','BZ','T',''])
+def test_official_non_eq_constituent_retained(series,capsys):
+ header='Company Name,Industry,Symbol,Series,ISIN Code\n'
+ row=f'Bagmane,Realty,BAGMANE,{series},INE000000001\n'
+ assert universe.parse(header+row,1,1)=={'BAGMANE':('INE000000001','Realty','Bagmane')}
+ assert 'retaining official constituent BAGMANE' in capsys.readouterr().out
+ with pytest.raises(ValueError):universe.parse(header+row.replace('INE000000001','BAD'),1,1)
