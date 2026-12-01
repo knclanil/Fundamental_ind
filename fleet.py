@@ -120,7 +120,7 @@ def main():
   if db.occupied()>=380000000 or db.storage()>=400000000:raise RuntimeError("Storage safety threshold before universe expansion")
   seed(db,members,deactivate=False)
  checkpoint(db,out,failures)
- selected=db.run("SELECT c.id,c.symbol FROM misc_queue q JOIN dm_company c ON c.id=q.company_id WHERE c.active=1 "+("AND c.symbol IN ("+','.join('?' for _ in PILOT)+") " if a.pilot else "")+"AND q.dataset_group=? AND (q.next_retry IS NULL OR julianday(q.next_retry)<=julianday(?)) AND (q.dataset_group='EXTENDED' OR q.last_success IS NULL OR q.last_success<?) ORDER BY CASE WHEN q.status='PUBLISHED_UNVERIFIED' THEN 1 ELSE 0 END,COALESCE(q.last_attempt,''),c.symbol LIMIT ?",((*PILOT,) if a.pilot else ())+(a.group,now(),(datetime.now(timezone.utc)-timedelta(days=7)).isoformat(),a.limit))
+ selected=db.run("SELECT c.id,c.symbol FROM misc_queue q JOIN dm_company c ON c.id=q.company_id WHERE c.active=1 "+("AND c.symbol IN ("+','.join('?' for _ in PILOT)+") " if a.pilot else "")+"AND q.dataset_group=? AND (q.next_retry IS NULL OR julianday(q.next_retry)<=julianday(?)) AND (q.dataset_group='EXTENDED' OR q.last_success IS NULL OR q.last_success<?) ORDER BY CASE WHEN q.status='PENDING' THEN 0 WHEN q.status='PUBLISHED_UNVERIFIED' THEN 2 ELSE 1 END,COALESCE(q.last_attempt,''),c.symbol LIMIT ?",((*PILOT,) if a.pilot else ())+(a.group,now(),(datetime.now(timezone.utc)-timedelta(days=7)).isoformat(),a.limit))
  outcome='NO_ELIGIBLE_COMPANIES' if not selected else 'BATCH_FINISHED';attempted=0
  for cid,s in selected:
   if time.monotonic()>=deadline:outcome='TIME_LIMIT_REACHED';break

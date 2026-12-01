@@ -77,12 +77,13 @@ def evidence(db):
 
 def main():
  if not os.getenv('TURSO_DATABASE_URL') or not os.getenv('TURSO_AUTH_TOKEN'):raise RuntimeError('Missing Turso configuration')
- db=DB();init(db);deadline=time.monotonic()+35*60
+ db=DB();init(db);deadline=time.monotonic()+35*60; attempted=0; outcome="FINISHED"
  # Abandoned staging events remain invisible; mark failed for audit.
  db.run("UPDATE ft_index_snapshot SET status='ABANDONED' WHERE status='STAGING'")
  try:
   for sid,iid,url,expected in db.run("SELECT id,index_id,url,expected FROM dm_data_source WHERE last_attempt IS NULL OR julianday(last_attempt)<julianday('now','-6 hours') AND (last_success IS NULL OR julianday(last_success)<julianday('now','-1 day') OR status='FAILED') ORDER BY COALESCE(last_attempt,''),id"):
-   if time.monotonic()>deadline:break
+   if time.monotonic()>deadline:outcome="CONTINUE";break
+   attempted+=1
    guard(db);db.run('UPDATE dm_data_source SET last_attempt=? WHERE id=?',(now(),sid))
    try:
     r=requests.get(url,headers={'User-Agent':'Mozilla/5.0','Accept':'text/csv,*/*'},timeout=45);r.raise_for_status()
@@ -92,5 +93,7 @@ def main():
    except Exception as e:
     db.run("UPDATE dm_data_source SET status='FAILED',error=? WHERE id=?",(str(e)[:1000],sid))
    print(iid,db.run('SELECT status,error FROM dm_data_source WHERE id=?',(sid,)),flush=True)
- finally:evidence(db)
+ finally:
+  evidence(db)
+  Path("reports/membership/summary.json").write_text(json.dumps(dict(outcome=outcome,attempted=attempted)))
 if __name__=='__main__':main()

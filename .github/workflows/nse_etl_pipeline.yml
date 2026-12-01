@@ -1,8 +1,6 @@
 name: Five company financial pilot
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '30 13 * * 1-5'
 permissions:
   contents: read
 concurrency:

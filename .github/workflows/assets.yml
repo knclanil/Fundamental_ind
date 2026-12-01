@@ -1,8 +1,6 @@
 name: Assets - Historical Price Acquisition
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '47 5,11,17,23 * * *'
 permissions:
   contents: read
 concurrency:

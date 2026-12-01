@@ -6,17 +6,14 @@ on:
     inputs:
       dataset_group:
         type: choice
-        options: [CORE, EXTENDED, MEMBERSHIP, MARKET]
-        default: CORE
+        options: [ALL, CORE, EXTENDED, MEMBERSHIP, MARKET, ASSETS, INTELLIGENCE]
+        default: ALL
       market_mode:
         type: choice
         options: [NORMAL, FAILED_ONLY, MISSING_ONLY, FAILED_AND_MISSING]
         default: NORMAL
   schedule:
-    - cron: '7 1,7,13,19 * * *'
-    - cron: '37 3,9,15,21 * * *'
-    - cron: '52 2 * * *'
-    - cron: '17 0,4,8,12,16,20 * * *'
+    - cron: '17 0,6,12,18 * * *'
 permissions:
   contents: read
 concurrency:
@@ -25,7 +22,7 @@ concurrency:
 jobs:
   ingest:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,19 +30,19 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
       - run: python -m pytest -q tests
-      - run: if [ "$DATASET_GROUP" = MEMBERSHIP ]; then python membership.py && python intelligence.py; elif [ "$DATASET_GROUP" = MARKET ]; then python market.py --limit 1000 --mode "$MARKET_MODE"; else python fleet.py --limit 50 --minutes 40 --group "$DATASET_GROUP"; fi
+      - run: pip install mcx-data
+        continue-on-error: true
+      - run: pip install git+https://github.com/rongardF/tvdatafeed.git
+        continue-on-error: true
+      - run: python run_all.py --group "$DATASET_GROUP" --market-mode "$MARKET_MODE"
         env:
           MARKET_MODE: ${{ inputs.market_mode || 'NORMAL' }}
-          DATASET_GROUP: ${{ inputs.dataset_group || (github.event.schedule == '17 0,4,8,12,16,20 * * *' && 'MARKET') || (github.event.schedule == '52 2 * * *' && 'MEMBERSHIP') || (github.event.schedule == '37 3,9,15,21 * * *' && 'EXTENDED') || 'CORE' }}
+          DATASET_GROUP: ${{ inputs.dataset_group || 'ALL' }}
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: fundamental-fleet-evidence-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            reports/fleet/
-            reports/membership/
-            reports/intelligence/
-            reports/market/
+          path: reports/
           retention-days: 14
